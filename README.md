@@ -17,7 +17,7 @@ In a production AWS environment running ML pipelines, a recurring class of EC2 w
 ## Architecture
 
 ```
-![Architecture](docs/images/architecture.png)
+![Architecture Diagram](docs/images/architecture.png)
 
 ```
 
@@ -26,6 +26,9 @@ In a production AWS environment running ML pipelines, a recurring class of EC2 w
 ## Remediation Flow
 
 ```
+![Remediation Flow Diagram](docs/images/remediation-flow.png)
+
+
 CloudWatch Alarm FIRES (anomaly or threshold breach)
         │
         ▼
@@ -101,8 +104,11 @@ Lambda invoked — score_anomaly() → 0.0–1.0 severity score
 │   └── grafana/
 │       └── dashboard.json       # Import into Grafana for MTTR visualisation
 ├── docs/
-│   ├── RUNBOOK.md               # Operational runbook — alert response + manual override
-│   └── POSTMORTEM.md            # Blameless post-mortem template + completed example
+│ ├── images/
+│ │ ├── architecture.png        # High-level architecture diagram
+│ │ └── remediation-flow.png    # Step-by-step remediation sequence
+│ ├── RUNBOOK.md                # Operational runbook — alert response + manual override
+│ └── POSTMORTEM.md             # Blameless post-mortem template + completed exampletemplate
 └── .github/
     └── workflows/
         └── ci.yml               # GitHub Actions: lint + test + Terraform validate + cfn-lint
@@ -117,7 +123,15 @@ Lambda invoked — score_anomaly() → 0.0–1.0 severity score
 - Terraform >= 1.3.0
 - Python 3.8+
 
-### Deploy with Terraform
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/thomasasamba-bot/01-self-healing-infrastructure.git
+cd 01-self-healing-infrastructure
+
+
+
+### 2. Deploy with Terraform
 
 ```bash
 cd terraform
@@ -139,7 +153,7 @@ terraform apply
 terraform output
 ```
 
-### Deploy with CloudFormation (alternative)
+### 3. Deploy with CloudFormation (alternative)
 
 ```bash
 aws cloudformation create-stack \
@@ -152,7 +166,7 @@ aws cloudformation create-stack \
   --region us-east-1
 ```
 
-### Run Chaos Tests
+### 4. Run Chaos Tests
 
 ```bash
 # Get a live instance ID from your ASG
@@ -185,7 +199,7 @@ python chaos/chaos_test.py --project self-healing-infra --test watch
 | `asg_min` / `asg_max` | `1` / `4` | Scaling bounds |
 | `cpu_threshold` | `75` | % CPU for scale-out |
 | `alert_email` | `""` | Email for SNS notifications |
-| `dynamodb_table_name` | `""` | Audit log table (leave empty to skip) |
+| `dynamodb_table_name` | `"self-healing-incident-log"` | Audit log table (leave empty to skip) |
 
 ---
 
