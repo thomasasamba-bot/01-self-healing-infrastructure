@@ -1,0 +1,75 @@
+# ── Terraform ────────────────────────────────────────────────────────────────
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+.terraform.lock.hcl
+terraform.tfvars
+*.auto.tfvars
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Keep the example tfvars — it's documentation, not secrets
+!terraform.tfvars.example
+
+# ── Lambda build artefacts ────────────────────────────────────────────────────
+lambda/*.zip
+lambda/package/
+lambda/__pycache__/
+lambda/*.pyc
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+.env
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ── AWS credentials — never commit these ─────────────────────────────────────
+.aws/
+credentials
+*.pem
+*.key
+
+# ── macOS ─────────────────────────────────────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+.TemporaryItems
+
+# ── IDEs ──────────────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ── Monitoring — keep configs, ignore generated data ─────────────────────────
+monitoring/grafana/data/
+monitoring/prometheus/data/
+
+# ── Chaos test artefacts ──────────────────────────────────────────────────────
+chaos/__pycache__/
+chaos/*.pyc
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+*.log
+logs/

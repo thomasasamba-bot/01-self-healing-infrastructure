@@ -1,0 +1,14 @@
+# Copy this file to terraform.tfvars and fill in your values
+# terraform.tfvars is gitignored — never commit it
+
+aws_region   = "us-east-1"
+project_name = "self-healing-infra"
+instance_type = "t2.micro"
+asg_desired  = 2
+asg_min      = 1
+asg_max      = 4
+cpu_threshold = 75
+
+# Optional — leave empty to skip
+alert_email         = ""
+dynamodb_table_name = ""
