@@ -363,8 +363,8 @@ resource "aws_cloudwatch_metric_alarm" "cpu_anomaly" {
     id          = "m1"
     return_data = true
     metric {
-      metric_name = "CPUUtilization"
-      namespace   = "AWS/EC2"
+      metric_name = "cpu_usage_active"
+      namespace   = "${var.project_name}/EC2"
       period      = 60
       stat        = "Average"
       dimensions  = { AutoScalingGroupName = aws_autoscaling_group.app.name }
@@ -374,7 +374,7 @@ resource "aws_cloudwatch_metric_alarm" "cpu_anomaly" {
   metric_query {
     id          = "ad1"
     expression  = "ANOMALY_DETECTION_BAND(m1, 2)"
-    label       = "CPUUtilization (expected)"
+    label       = "cpu_usage_active (expected)"
     return_data = true
   }
 
@@ -403,8 +403,8 @@ resource "aws_cloudwatch_metric_alarm" "high_cpu" {
   alarm_name          = "${var.project_name}-high-cpu"
   comparison_operator = "GreaterThanThreshold"
   evaluation_periods  = 3
-  metric_name         = "CPUUtilization"
-  namespace           = "AWS/EC2"
+  metric_name         = "cpu_usage_active"
+  namespace           = "${var.project_name}/EC2"
   period              = 60
   statistic           = "Average"
   threshold           = var.cpu_threshold
