@@ -184,6 +184,12 @@ resource "aws_iam_role_policy" "lambda_policy" {
         Action = ["autoscaling:DescribeAutoScalingInstances", "autoscaling:SetInstanceHealth",
         "autoscaling:TerminateInstanceInAutoScalingGroup"]
         Resource = "*"
+      },
+      {
+        Sid      = "DynamoDB"
+        Effect   = "Allow"
+        Action   = ["dynamodb:PutItem", "dynamodb:UpdateItem"]
+        Resource = aws_dynamodb_table.remediation_log.arn
       }
     ]
   })
@@ -283,6 +289,20 @@ resource "aws_sns_topic_subscription" "email" {
 }
 
 # ─────────────────────────────────────────────
+# DYNAMODB — AUDIT LOG
+# ─────────────────────────────────────────────
+resource "aws_dynamodb_table" "remediation_log" {
+  name         = var.dynamodb_table_name
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "incident_id"
+  attribute {
+    name = "incident_id"
+    type = "S"
+  }
+  tags = var.common_tags
+}
+
+# ─────────────────────────────────────────────
 # LAMBDA — REMEDIATION FUNCTION
 # ─────────────────────────────────────────────
 data "archive_file" "lambda_zip" {
@@ -305,6 +325,7 @@ resource "aws_lambda_function" "remediate" {
       SNS_TOPIC_ARN   = aws_sns_topic.alerts.arn
       PROJECT_NAME    = var.project_name
       REMEDIATION_CMD = "restart-services"
+      DYNAMODB_TABLE  = aws_dynamodb_table.remediation_log.name
     }
   }
 
@@ -429,31 +450,12 @@ resource "aws_cloudwatch_dashboard" "main" {
         width  = 12
         height = 6
         properties = {
-          title       = "CPU Utilization with Anomaly Band"
-          view        = "timeSeries"
-          region      = var.aws_region
-          period      = 60
-          annotations = {}
+          title  = "CPU Utilization"
+          view   = "timeSeries"
+          region = var.aws_region
+          period = 60
           metrics = [
-            {
-              id = "m1"
-              metricStat = {
-                metric = {
-                  namespace  = "AWS/EC2"
-                  metricName = "CPUUtilization"
-                  dimensions = { AutoScalingGroupName = aws_autoscaling_group.app.name }
-                }
-                period = 60
-                stat   = "Average"
-              }
-              returnData = true
-            },
-            {
-              id         = "ad1"
-              expression = "ANOMALY_DETECTION_BAND(m1, 2)"
-              label      = "Expected Range"
-              returnData = true
-            }
+            ["AWS/EC2", "CPUUtilization", "AutoScalingGroupName", aws_autoscaling_group.app.name, { "stat" : "Average" }]
           ]
         }
       },
@@ -464,25 +466,12 @@ resource "aws_cloudwatch_dashboard" "main" {
         width  = 12
         height = 6
         properties = {
-          title       = "Status Check Failures"
-          view        = "timeSeries"
-          region      = var.aws_region
-          period      = 60
-          annotations = {}
+          title  = "Status Check Failures"
+          view   = "timeSeries"
+          region = var.aws_region
+          period = 60
           metrics = [
-            {
-              id = "m1"
-              metricStat = {
-                metric = {
-                  namespace  = "AWS/EC2"
-                  metricName = "StatusCheckFailed"
-                  dimensions = { AutoScalingGroupName = aws_autoscaling_group.app.name }
-                }
-                period = 60
-                stat   = "Maximum"
-              }
-              returnData = true
-            }
+            ["AWS/EC2", "StatusCheckFailed", "AutoScalingGroupName", aws_autoscaling_group.app.name, { "stat" : "Maximum" }]
           ]
         }
       },
