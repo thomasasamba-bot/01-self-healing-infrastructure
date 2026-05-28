@@ -423,9 +423,9 @@ resource "aws_cloudwatch_dashboard" "main" {
   dashboard_body = jsonencode({
     widgets = [
       {
-        type = "metric"
-        x    = 0
-        y    = 0
+        type   = "metric"
+        x      = 0
+        y      = 0
         width  = 12
         height = 6
         properties = {
@@ -435,13 +435,13 @@ resource "aws_cloudwatch_dashboard" "main" {
           period      = 60
           annotations = {}
           metrics = [
-            { 
+            {
               id = "m1"
               metricStat = {
                 metric = {
-                  namespace   = "AWS/EC2"
-                  metricName  = "CPUUtilization"
-                  dimensions  = { AutoScalingGroupName = aws_autoscaling_group.app.name }
+                  namespace  = "AWS/EC2"
+                  metricName = "CPUUtilization"
+                  dimensions = { AutoScalingGroupName = aws_autoscaling_group.app.name }
                 }
                 period = 60
                 stat   = "Average"
@@ -458,9 +458,9 @@ resource "aws_cloudwatch_dashboard" "main" {
         }
       },
       {
-        type = "metric"
-        x    = 12
-        y    = 0
+        type   = "metric"
+        x      = 12
+        y      = 0
         width  = 12
         height = 6
         properties = {
@@ -474,9 +474,9 @@ resource "aws_cloudwatch_dashboard" "main" {
               id = "m1"
               metricStat = {
                 metric = {
-                  namespace   = "AWS/EC2"
-                  metricName  = "StatusCheckFailed"
-                  dimensions  = { AutoScalingGroupName = aws_autoscaling_group.app.name }
+                  namespace  = "AWS/EC2"
+                  metricName = "StatusCheckFailed"
+                  dimensions = { AutoScalingGroupName = aws_autoscaling_group.app.name }
                 }
                 period = 60
                 stat   = "Maximum"
@@ -487,14 +487,14 @@ resource "aws_cloudwatch_dashboard" "main" {
         }
       },
       {
-        type = "alarm"
-        x    = 0
-        y    = 6
+        type   = "alarm"
+        x      = 0
+        y      = 6
         width  = 24
         height = 3
         properties = {
-          title   = "Active Alarms"
-          region  = var.aws_region
+          title  = "Active Alarms"
+          region = var.aws_region
           alarms = [
             aws_cloudwatch_metric_alarm.cpu_anomaly.arn,
             aws_cloudwatch_metric_alarm.status_check.arn,
