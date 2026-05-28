@@ -26,7 +26,6 @@ In a production AWS environment running ML pipelines, a recurring class of EC2 w
 ## Remediation Flow
 
 ```
-![Remediation Flow Diagram](docs/images/remediation-flow.png)
 
 
 CloudWatch Alarm FIRES (anomaly or threshold breach)
