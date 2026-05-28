@@ -19,12 +19,15 @@ In a production AWS environment running ML pipelines, a recurring class of EC2 w
 ![Architecture Diagram](docs/images/architecture.png)
 
 
+
 ---
 
 ## Remediation Flow
 
+```
 ![Remediation Flow Diagram](docs/images/remediation-flow.png)
 
+```
 
 CloudWatch Alarm FIRES (anomaly or threshold breach)
         │
@@ -46,7 +49,7 @@ Lambda invoked — score_anomaly() → 0.0–1.0 severity score
         ├─► Log full incident record to DynamoDB     (MTTR tracking)
         │
         └─► Publish outcome report to SNS
-
+```
 
 ---
 
