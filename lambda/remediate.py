@@ -32,21 +32,21 @@ logger = logging.getLogger()
 logger.setLevel(os.environ.get("LOG_LEVEL", "INFO"))
 
 # AWS clients
-ec2        = boto3.client("ec2")
-ssm        = boto3.client("ssm")
-sns        = boto3.client("sns")
+ec2 = boto3.client("ec2")
+ssm = boto3.client("ssm")
+sns = boto3.client("sns")
 asg_client = boto3.client("autoscaling")
-dynamodb   = boto3.resource("dynamodb")
+dynamodb = boto3.resource("dynamodb")
 
 # Config
-SNS_TOPIC_ARN  = os.environ["SNS_TOPIC_ARN"]
-PROJECT_NAME   = os.environ.get("PROJECT_NAME", "aiops-self-healing")
+SNS_TOPIC_ARN = os.environ["SNS_TOPIC_ARN"]
+PROJECT_NAME = os.environ.get("PROJECT_NAME", "aiops-self-healing")
 DYNAMODB_TABLE = os.environ.get("DYNAMODB_TABLE", "")
 
 # Remediation playbook
 REMEDIATION_PLAYBOOK = {
     "cpu-anomaly": {
-        "action":   "restart-high-cpu-processes",
+        "action": "restart-high-cpu-processes",
         "severity": "medium",
         "commands": [
             "echo '[REMEDIATION] CPU anomaly -- killing top CPU consumers'",
@@ -57,7 +57,7 @@ REMEDIATION_PLAYBOOK = {
         ],
     },
     "high-cpu": {
-        "action":   "restart-services-clear-cache",
+        "action": "restart-services-clear-cache",
         "severity": "medium",
         "commands": [
             "systemctl restart httpd || true",
@@ -67,12 +67,12 @@ REMEDIATION_PLAYBOOK = {
         ],
     },
     "status-check-failed": {
-        "action":   "mark-unhealthy-asg-replace",
+        "action": "mark-unhealthy-asg-replace",
         "severity": "high",
         "commands": [],
     },
     "memory": {
-        "action":   "flush-memory-caches",
+        "action": "flush-memory-caches",
         "severity": "medium",
         "commands": [
             "echo '[REMEDIATION] Memory pressure -- flushing caches'",
@@ -82,7 +82,7 @@ REMEDIATION_PLAYBOOK = {
         ],
     },
     "disk": {
-        "action":   "rotate-logs-purge-old-files",
+        "action": "rotate-logs-purge-old-files",
         "severity": "low",
         "commands": [
             "echo '[REMEDIATION] Disk pressure -- rotating logs'",
@@ -103,7 +103,7 @@ def handler(event, context):
     for record in event.get("Records", []):
         try:
             message = json.loads(record["Sns"]["Message"])
-            result  = process_alarm(message, detection_time)
+            result = process_alarm(message, detection_time)
             results.append(result)
         except Exception as e:
             logger.error("Failed to process record: %s", str(e), exc_info=True)
@@ -116,10 +116,10 @@ def handler(event, context):
 
 
 def process_alarm(message: dict, detection_time: datetime) -> dict:
-    alarm_name  = message.get("AlarmName", "unknown")
+    alarm_name = message.get("AlarmName", "unknown")
     alarm_state = message.get("NewStateValue", "unknown")
-    reason      = message.get("NewStateReason", "")
-    dimensions  = {
+    reason = message.get("NewStateReason", "")
+    dimensions = {
         d["name"]: d["value"]
         for d in message.get("Trigger", {}).get("Dimensions", [])
     }
@@ -135,7 +135,7 @@ def process_alarm(message: dict, detection_time: datetime) -> dict:
     anomaly_score = score_anomaly(alarm_name, message)
     logger.info("Anomaly score: %s", anomaly_score)
 
-    asg_name  = dimensions.get("AutoScalingGroupName")
+    asg_name = dimensions.get("AutoScalingGroupName")
     instances = get_asg_instances(asg_name) if asg_name else []
 
     if not instances:
@@ -148,9 +148,9 @@ def process_alarm(message: dict, detection_time: datetime) -> dict:
         remediation_results.append(result)
 
     resolution_time = datetime.now(timezone.utc)
-    ttd_seconds     = (resolution_time - detection_time).seconds
-    success_count   = sum(1 for r in remediation_results if r["status"] == "success")
-    failed_count    = len(remediation_results) - success_count
+    ttd_seconds = (resolution_time - detection_time).seconds
+    success_count = sum(1 for r in remediation_results if r["status"] == "success")
+    failed_count = len(remediation_results) - success_count
 
     summary = (
         f"AIOps Remediation Report\n"
@@ -165,43 +165,43 @@ def process_alarm(message: dict, detection_time: datetime) -> dict:
     _notify(summary, alarm_name, "REMEDIATED")
 
     audit_payload = {
-        "incident_id":         incident_id,
-        "alarm_name":          alarm_name,
-        "asg_name":            asg_name or "unknown",
-        "anomaly_score":       anomaly_score,
+        "incident_id": incident_id,
+        "alarm_name": alarm_name,
+        "asg_name": asg_name or "unknown",
+        "anomaly_score": anomaly_score,
         "instances_processed": len(remediation_results),
-        "success_count":       success_count,
-        "failed_count":        failed_count,
-        "ttd_seconds":         ttd_seconds,
-        "detection_time":      detection_time.isoformat(),
-        "resolution_time":     resolution_time.isoformat(),
-        "raw_alarm":           message,
+        "success_count": success_count,
+        "failed_count": failed_count,
+        "ttd_seconds": ttd_seconds,
+        "detection_time": detection_time.isoformat(),
+        "resolution_time": resolution_time.isoformat(),
+        "raw_alarm": message,
     }
     _log_to_dynamodb(incident_id, audit_payload)
 
     return {
-        "incident_id":   incident_id,
-        "alarm_name":    alarm_name,
-        "severity":      anomaly_score["severity"],
-        "ttd_seconds":   ttd_seconds,
+        "incident_id": incident_id,
+        "alarm_name": alarm_name,
+        "severity": anomaly_score["severity"],
+        "ttd_seconds": ttd_seconds,
         "success_count": success_count,
-        "failed_count":  failed_count,
+        "failed_count": failed_count,
     }
 
 
 def score_anomaly(alarm_name: str, alarm_data: dict) -> dict:
     datapoints = alarm_data.get("TriggeringDatapoints", [{}])
-    current    = datapoints[0].get("Value", 0) if datapoints else 0
-    threshold  = alarm_data.get("Threshold", 0)
+    current = datapoints[0].get("Value", 0) if datapoints else 0
+    threshold = alarm_data.get("Threshold", 0)
 
     if threshold and current:
         deviation = abs(current - threshold) / max(threshold, 1)
-        score     = min(deviation / 2, 1.0)
+        score = min(deviation / 2, 1.0)
     else:
         score = 0.5
 
     if "status-check" in alarm_name.lower():
-        score    = 0.9
+        score = 0.9
         severity = "critical"
     elif score > 0.7:
         severity = "high"
@@ -216,24 +216,24 @@ def score_anomaly(alarm_name: str, alarm_data: dict) -> dict:
 def remediate_instance(instance_id: str, alarm_name: str, asg_name: str) -> dict:
     logger.info("Remediating instance: %s | Alarm: %s", instance_id, alarm_name)
     diagnostics = run_diagnostics(instance_id)
-    playbook    = _get_playbook(alarm_name)
+    playbook = _get_playbook(alarm_name)
 
     if "status-check" in alarm_name.lower() or diagnostics.get("status_check_failed"):
-        action  = "mark-unhealthy-asg-replace"
+        action = "mark-unhealthy-asg-replace"
         success = mark_instance_unhealthy(instance_id)
     elif playbook and playbook["commands"]:
-        action  = playbook["action"]
+        action = playbook["action"]
         success = run_ssm_remediation(instance_id, playbook["commands"])
     else:
-        action  = "restart-services-default"
+        action = "restart-services-default"
         success = restart_services(instance_id)
 
     return {
         "instance_id": instance_id,
-        "action":      action,
-        "status":      "success" if success else "failed",
+        "action": action,
+        "status": "success" if success else "failed",
         "diagnostics": diagnostics,
-        "timestamp":   datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 
 
@@ -252,7 +252,7 @@ echo "=== LOAD ==="
 uptime | awk -F'load average:' '{print $2}' | awk '{print $1}' | tr -d ','
 """
     try:
-        response   = ssm.send_command(
+        response = ssm.send_command(
             InstanceIds=[instance_id],
             DocumentName="AWS-RunShellScript",
             Parameters={"commands": [script]},
@@ -261,7 +261,7 @@ uptime | awk -F'load average:' '{print $2}' | awk '{print $1}' | tr -d ','
         )
         command_id = response["Command"]["CommandId"]
         time.sleep(6)
-        output     = ssm.get_command_invocation(CommandId=command_id, InstanceId=instance_id)
+        output = ssm.get_command_invocation(CommandId=command_id, InstanceId=instance_id)
         return _parse_diagnostics(output.get("StandardOutputContent", ""))
     except Exception as e:
         logger.error("Diagnostics failed for %s: %s", instance_id, str(e))
@@ -269,21 +269,21 @@ uptime | awk -F'load average:' '{print $2}' | awk '{print $1}' | tr -d ','
 
 
 def _parse_diagnostics(output: str) -> dict:
-    lines  = [l.strip() for l in output.split("\n") if l.strip()]
+    lines = [line.strip() for line in output.split("\n") if line.strip()]
     result = {}
     try:
         for i, line in enumerate(lines):
             if line == "=== CPU ===":
                 cpu = float(lines[i + 1]) if i + 1 < len(lines) else 0
-                result["cpu_pct"]  = cpu
+                result["cpu_pct"] = cpu
                 result["high_cpu"] = cpu > 80
             elif line == "=== MEMORY ===":
                 mem = float(lines[i + 1]) if i + 1 < len(lines) else 0
-                result["mem_pct"]     = mem
+                result["mem_pct"] = mem
                 result["high_memory"] = mem > 85
             elif line == "=== DISK ===":
                 disk = float(lines[i + 1]) if i + 1 < len(lines) else 0
-                result["disk_pct"]  = disk
+                result["disk_pct"] = disk
                 result["high_disk"] = disk > 90
             elif line == "=== SERVICES ===":
                 svc = lines[i + 1] if i + 1 < len(lines) else ""
@@ -296,7 +296,7 @@ def _parse_diagnostics(output: str) -> dict:
 
 def run_ssm_remediation(instance_id: str, commands: list) -> bool:
     try:
-        response   = ssm.send_command(
+        response = ssm.send_command(
             InstanceIds=[instance_id],
             DocumentName="AWS-RunShellScript",
             Parameters={"commands": commands},
@@ -305,8 +305,8 @@ def run_ssm_remediation(instance_id: str, commands: list) -> bool:
         )
         command_id = response["Command"]["CommandId"]
         time.sleep(8)
-        result     = ssm.get_command_invocation(CommandId=command_id, InstanceId=instance_id)
-        success    = result.get("StatusDetails") in ["Success", "InProgress"]
+        result = ssm.get_command_invocation(CommandId=command_id, InstanceId=instance_id)
+        success = result.get("StatusDetails") in ["Success", "InProgress"]
         logger.info("SSM remediation on %s: %s", instance_id, result.get("StatusDetails"))
         return success
     except Exception as e:
@@ -340,7 +340,7 @@ def mark_instance_unhealthy(instance_id: str) -> bool:
 
 def get_asg_instances(asg_name: str) -> list:
     try:
-        response  = asg_client.describe_auto_scaling_instances()
+        response = asg_client.describe_auto_scaling_instances()
         instances = [
             i["InstanceId"]
             for i in response["AutoScalingInstances"]
@@ -368,20 +368,20 @@ def _log_to_dynamodb(incident_id: str, payload: dict) -> None:
     table = dynamodb.Table(DYNAMODB_TABLE)
     try:
         table.put_item(Item={
-            "incident_id":         incident_id,
-            "timestamp":           datetime.now(timezone.utc).isoformat(),
-            "project":             PROJECT_NAME,
-            "alarm_name":          payload.get("alarm_name", "unknown"),
-            "asg_name":            payload.get("asg_name", "unknown"),
-            "severity":            payload.get("anomaly_score", {}).get("severity", "unknown"),
-            "anomaly_score":       str(payload.get("anomaly_score", {}).get("score", 0)),
+            "incident_id": incident_id,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "project": PROJECT_NAME,
+            "alarm_name": payload.get("alarm_name", "unknown"),
+            "asg_name": payload.get("asg_name", "unknown"),
+            "severity": payload.get("anomaly_score", {}).get("severity", "unknown"),
+            "anomaly_score": str(payload.get("anomaly_score", {}).get("score", 0)),
             "instances_processed": payload.get("instances_processed", 0),
-            "success_count":       payload.get("success_count", 0),
-            "failed_count":        payload.get("failed_count", 0),
-            "ttd_seconds":         str(payload.get("ttd_seconds", 0)),
-            "detection_time":      payload.get("detection_time", ""),
-            "resolution_time":     payload.get("resolution_time", ""),
-            "raw_alarm":           json.dumps(payload.get("raw_alarm", {}))[:4000],
+            "success_count": payload.get("success_count", 0),
+            "failed_count": payload.get("failed_count", 0),
+            "ttd_seconds": str(payload.get("ttd_seconds", 0)),
+            "detection_time": payload.get("detection_time", ""),
+            "resolution_time": payload.get("resolution_time", ""),
+            "raw_alarm": json.dumps(payload.get("raw_alarm", {}))[:4000],
         })
         logger.info("Incident logged to DynamoDB: %s", incident_id)
     except Exception as e:

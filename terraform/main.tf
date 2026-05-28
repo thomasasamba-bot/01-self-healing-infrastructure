@@ -35,7 +35,7 @@ resource "aws_vpc" "main" {
   cidr_block           = var.vpc_cidr
   enable_dns_hostnames = true
   enable_dns_support   = true
-  tags = merge(var.common_tags, { Name = "${var.project_name}-vpc" })
+  tags                 = merge(var.common_tags, { Name = "${var.project_name}-vpc" })
 }
 
 resource "aws_subnet" "public" {
@@ -44,7 +44,7 @@ resource "aws_subnet" "public" {
   cidr_block              = cidrsubnet(var.vpc_cidr, 8, count.index)
   availability_zone       = data.aws_availability_zones.available.names[count.index]
   map_public_ip_on_launch = true
-  tags = merge(var.common_tags, { Name = "${var.project_name}-public-${count.index + 1}" })
+  tags                    = merge(var.common_tags, { Name = "${var.project_name}-public-${count.index + 1}" })
 }
 
 resource "aws_internet_gateway" "main" {
@@ -155,34 +155,34 @@ resource "aws_iam_role_policy" "lambda_policy" {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid    = "CloudWatchLogs"
-        Effect = "Allow"
-        Action = ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"]
+        Sid      = "CloudWatchLogs"
+        Effect   = "Allow"
+        Action   = ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"]
         Resource = "arn:aws:logs:*:*:*"
       },
       {
-        Sid    = "EC2Describe"
-        Effect = "Allow"
-        Action = ["ec2:DescribeInstances", "ec2:DescribeInstanceStatus"]
+        Sid      = "EC2Describe"
+        Effect   = "Allow"
+        Action   = ["ec2:DescribeInstances", "ec2:DescribeInstanceStatus"]
         Resource = "*"
       },
       {
-        Sid    = "SSMRunCommand"
-        Effect = "Allow"
-        Action = ["ssm:SendCommand", "ssm:GetCommandInvocation", "ssm:ListCommandInvocations"]
+        Sid      = "SSMRunCommand"
+        Effect   = "Allow"
+        Action   = ["ssm:SendCommand", "ssm:GetCommandInvocation", "ssm:ListCommandInvocations"]
         Resource = "*"
       },
       {
-        Sid    = "SNSPublish"
-        Effect = "Allow"
-        Action = ["sns:Publish"]
+        Sid      = "SNSPublish"
+        Effect   = "Allow"
+        Action   = ["sns:Publish"]
         Resource = aws_sns_topic.alerts.arn
       },
       {
         Sid    = "AutoScaling"
         Effect = "Allow"
         Action = ["autoscaling:DescribeAutoScalingInstances", "autoscaling:SetInstanceHealth",
-                  "autoscaling:TerminateInstanceInAutoScalingGroup"]
+        "autoscaling:TerminateInstanceInAutoScalingGroup"]
         Resource = "*"
       }
     ]
@@ -234,7 +234,7 @@ resource "aws_launch_template" "app" {
 
   tag_specifications {
     resource_type = "instance"
-    tags = merge(var.common_tags, { Name = "${var.project_name}-instance" })
+    tags          = merge(var.common_tags, { Name = "${var.project_name}-instance" })
   }
 
   lifecycle { create_before_destroy = true }
@@ -302,9 +302,9 @@ resource "aws_lambda_function" "remediate" {
 
   environment {
     variables = {
-      SNS_TOPIC_ARN    = aws_sns_topic.alerts.arn
-      PROJECT_NAME     = var.project_name
-      REMEDIATION_CMD  = "restart-services"
+      SNS_TOPIC_ARN   = aws_sns_topic.alerts.arn
+      PROJECT_NAME    = var.project_name
+      REMEDIATION_CMD = "restart-services"
     }
   }
 
@@ -425,8 +425,8 @@ resource "aws_cloudwatch_dashboard" "main" {
       {
         type = "metric", x = 0, y = 0, width = 12, height = 6
         properties = {
-          title  = "CPU Utilization with Anomaly Band"
-          view   = "timeSeries"
+          title = "CPU Utilization with Anomaly Band"
+          view  = "timeSeries"
           metrics = [
             ["AWS/EC2", "CPUUtilization", "AutoScalingGroupName", aws_autoscaling_group.app.name, { stat = "Average", label = "CPU %" }],
             [{ expression = "ANOMALY_DETECTION_BAND(m1, 2)", label = "Expected Range", id = "ad1" }]
@@ -446,7 +446,7 @@ resource "aws_cloudwatch_dashboard" "main" {
       {
         type = "alarm", x = 0, y = 6, width = 24, height = 3
         properties = {
-          title  = "Active Alarms"
+          title = "Active Alarms"
           alarms = [
             aws_cloudwatch_metric_alarm.cpu_anomaly.arn,
             aws_cloudwatch_metric_alarm.status_check.arn,

@@ -20,12 +20,12 @@ import sys
 
 ssm = boto3.client("ssm", region_name="us-east-1")
 asg = boto3.client("autoscaling", region_name="us-east-1")
-cw  = boto3.client("cloudwatch", region_name="us-east-1")
+cw = boto3.client("cloudwatch", region_name="us-east-1")
 
 CHAOS_TESTS = {
     "cpu": {
         "description": "Spike CPU to 95%+ for 3 minutes",
-        "setup":    ["yum install -y stress-ng 2>/dev/null || apt-get install -y stress-ng 2>/dev/null || true"],
+        "setup": ["yum install -y stress-ng 2>/dev/null || apt-get install -y stress-ng 2>/dev/null || true"],
         "commands": [
             "stress-ng --cpu $(nproc) --timeout 180s &",
             "echo 'CPU stress started -- watch CloudWatch for anomaly detection'",
@@ -33,7 +33,7 @@ CHAOS_TESTS = {
     },
     "memory": {
         "description": "Consume 90% of available memory for 2 minutes",
-        "setup":    ["yum install -y stress-ng 2>/dev/null || true"],
+        "setup": ["yum install -y stress-ng 2>/dev/null || true"],
         "commands": [
             "stress-ng --vm 2 --vm-bytes 90% --timeout 120s &",
             "echo 'Memory stress started'",
@@ -41,7 +41,7 @@ CHAOS_TESTS = {
     },
     "service-kill": {
         "description": "Kill httpd to simulate service crash",
-        "setup":    [],
+        "setup": [],
         "commands": [
             "systemctl stop httpd",
             "echo 'httpd stopped -- Lambda should detect and restart it'",
@@ -49,7 +49,7 @@ CHAOS_TESTS = {
     },
     "disk": {
         "description": "Fill disk to ~95% temporarily",
-        "setup":    [],
+        "setup": [],
         "commands": [
             "dd if=/dev/zero of=/tmp/chaos_fill bs=1M count=2048 2>/dev/null || true",
             "df -h /",
@@ -61,7 +61,7 @@ CHAOS_TESTS = {
 
 def run_ssm_command(instance_id, commands, timeout=120):
     print(f"  Sending SSM command to {instance_id}...")
-    response   = ssm.send_command(
+    response = ssm.send_command(
         InstanceIds=[instance_id],
         DocumentName="AWS-RunShellScript",
         Parameters={"commands": commands},
@@ -69,7 +69,7 @@ def run_ssm_command(instance_id, commands, timeout=120):
     )
     command_id = response["Command"]["CommandId"]
     time.sleep(6)
-    result     = ssm.get_command_invocation(CommandId=command_id, InstanceId=instance_id)
+    result = ssm.get_command_invocation(CommandId=command_id, InstanceId=instance_id)
     print(f"  Status: {result['StatusDetails']}")
     if result.get("StandardOutputContent"):
         print(f"  Output:\n{result['StandardOutputContent'][:300]}")
@@ -87,7 +87,7 @@ def run_test(instance_id, test_name):
 
 def test_mark_unhealthy(asg_name):
     print(f"\n[CHAOS] Mark an instance unhealthy in ASG: {asg_name}")
-    response  = asg.describe_auto_scaling_instances()
+    response = asg.describe_auto_scaling_instances()
     instances = [
         i for i in response["AutoScalingInstances"]
         if i["AutoScalingGroupName"] == asg_name and i["LifecycleState"] == "InService"
@@ -102,7 +102,7 @@ def test_mark_unhealthy(asg_name):
         HealthStatus="Unhealthy",
         ShouldRespectGracePeriod=False
     )
-    print(f"  Marked unhealthy -- ASG will terminate and replace it")
+    print("  Marked unhealthy -- ASG will terminate and replace it")
     return True
 
 
@@ -116,10 +116,10 @@ def watch_alarms(project_name, duration=300):
     start = time.time()
     while time.time() - start < duration:
         response = cw.describe_alarms(AlarmNames=alarm_names)
-        elapsed  = int(time.time() - start)
+        elapsed = int(time.time() - start)
         print(f"\n[{elapsed}s elapsed]")
         for alarm in response.get("MetricAlarms", []):
-            state  = alarm["StateValue"]
+            state = alarm["StateValue"]
             symbol = "ALARM" if state == "ALARM" else "OK   " if state == "OK" else "INSUF"
             print(f"  [{symbol}] {alarm['AlarmName']}")
         if elapsed < duration:
@@ -129,8 +129,8 @@ def watch_alarms(project_name, duration=300):
 def main():
     parser = argparse.ArgumentParser(description="AIOps self-healing chaos test")
     parser.add_argument("--instance-id", help="EC2 instance ID for SSM-based tests")
-    parser.add_argument("--asg-name",    help="ASG name for ASG-level tests")
-    parser.add_argument("--project",     default="self-healing-infra", help="Project name")
+    parser.add_argument("--asg-name", help="ASG name for ASG-level tests")
+    parser.add_argument("--project", default="self-healing-infra", help="Project name")
     parser.add_argument("--test", required=True,
                         choices=["cpu", "memory", "service-kill", "disk", "mark-unhealthy", "watch"],
                         help="Chaos test to run")
@@ -157,7 +157,7 @@ def main():
         success = run_test(args.instance_id, args.test)
 
     if success:
-        print(f"\nChaos test launched. Watch the response:")
+        print("\nChaos test launched. Watch the response:")
         print(f"  python chaos/chaos_test.py --project {args.project} --test watch")
     else:
         print("\nChaos test failed to launch -- check SSM connectivity")

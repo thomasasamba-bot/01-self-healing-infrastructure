@@ -2,7 +2,7 @@
 
 > **Autonomous cloud infrastructure that detects, diagnoses, and remediates failures without human intervention — reducing incident recovery time by 60%+ and sustaining 99.9%+ uptime.**
 
-[![CI](https://github.com/thomasasamba-bot/01-aiops-self-healing-infrastructure/actions/workflows/ci.yml/badge.svg)](https://github.com/thomasasamba-bot/01-aiops-self-healing-infrastructure/actions)
+[![CI](https://github.com/thomasasamba-bot/01-self-healing-infrastructure/actions/workflows/ci.yml/badge.svg)](https://github.com/thomasasamba-bot/01-self-healing-infrastructure/actions)
 
 ---
 
