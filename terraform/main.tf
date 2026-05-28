@@ -423,30 +423,78 @@ resource "aws_cloudwatch_dashboard" "main" {
   dashboard_body = jsonencode({
     widgets = [
       {
-        type = "metric", x = 0, y = 0, width = 12, height = 6
+        type = "metric"
+        x    = 0
+        y    = 0
+        width  = 12
+        height = 6
         properties = {
-          title = "CPU Utilization with Anomaly Band"
-          view  = "timeSeries"
+          title       = "CPU Utilization with Anomaly Band"
+          view        = "timeSeries"
+          region      = var.aws_region
+          period      = 60
+          annotations = {}
           metrics = [
-            ["AWS/EC2", "CPUUtilization", "AutoScalingGroupName", aws_autoscaling_group.app.name, { stat = "Average", label = "CPU %" }],
-            [{ expression = "ANOMALY_DETECTION_BAND(m1, 2)", label = "Expected Range", id = "ad1" }]
+            { 
+              id = "m1"
+              metricStat = {
+                metric = {
+                  namespace   = "AWS/EC2"
+                  metricName  = "CPUUtilization"
+                  dimensions  = { AutoScalingGroupName = aws_autoscaling_group.app.name }
+                }
+                period = 60
+                stat   = "Average"
+              }
+              returnData = true
+            },
+            {
+              id         = "ad1"
+              expression = "ANOMALY_DETECTION_BAND(m1, 2)"
+              label      = "Expected Range"
+              returnData = true
+            }
           ]
-          period = 60
         }
       },
       {
-        type = "metric", x = 12, y = 0, width = 12, height = 6
+        type = "metric"
+        x    = 12
+        y    = 0
+        width  = 12
+        height = 6
         properties = {
-          title   = "Status Check Failures"
-          view    = "timeSeries"
-          metrics = [["AWS/EC2", "StatusCheckFailed", "AutoScalingGroupName", aws_autoscaling_group.app.name]]
-          period  = 60
+          title       = "Status Check Failures"
+          view        = "timeSeries"
+          region      = var.aws_region
+          period      = 60
+          annotations = {}
+          metrics = [
+            {
+              id = "m1"
+              metricStat = {
+                metric = {
+                  namespace   = "AWS/EC2"
+                  metricName  = "StatusCheckFailed"
+                  dimensions  = { AutoScalingGroupName = aws_autoscaling_group.app.name }
+                }
+                period = 60
+                stat   = "Maximum"
+              }
+              returnData = true
+            }
+          ]
         }
       },
       {
-        type = "alarm", x = 0, y = 6, width = 24, height = 3
+        type = "alarm"
+        x    = 0
+        y    = 6
+        width  = 24
+        height = 3
         properties = {
-          title = "Active Alarms"
+          title   = "Active Alarms"
+          region  = var.aws_region
           alarms = [
             aws_cloudwatch_metric_alarm.cpu_anomaly.arn,
             aws_cloudwatch_metric_alarm.status_check.arn,
