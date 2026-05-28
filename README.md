@@ -16,6 +16,7 @@ In a production AWS environment running ML pipelines, a recurring class of EC2 w
 
 ## Architecture
 
+
 ![Architecture Diagram](docs/images/architecture.png)
 
 
@@ -27,7 +28,6 @@ In a production AWS environment running ML pipelines, a recurring class of EC2 w
 ```
 ![Remediation Flow Diagram](docs/images/remediation-flow.png)
 
-```
 
 CloudWatch Alarm FIRES (anomaly or threshold breach)
         │
@@ -108,7 +108,7 @@ Lambda invoked — score_anomaly() → 0.0–1.0 severity score
 │ │ ├── architecture.png        # High-level architecture diagram
 │ │ └── remediation-flow.png    # Step-by-step remediation sequence
 │ ├── RUNBOOK.md                # Operational runbook — alert response + manual override
-│ └── POSTMORTEM.md             # Blameless post-mortem template + completed exampletemplate
+│ └── POSTMORTEM.md     # Blameless post-mortem template + completed example
 └── .github/
     └── workflows/
         └── ci.yml               # GitHub Actions: lint + test + Terraform validate + cfn-lint
