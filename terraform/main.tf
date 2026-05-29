@@ -212,20 +212,39 @@ resource "aws_launch_template" "app" {
     yum install -y amazon-cloudwatch-agent amazon-ssm-agent
     systemctl enable amazon-ssm-agent && systemctl start amazon-ssm-agent
 
-    # CloudWatch Agent config — collects mem, disk, cpu at 60s intervals
-    cat > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json <<'CWCONFIG'
-    {
-      "metrics": {
-        "namespace": "${var.project_name}/EC2",
-        "metrics_collected": {
-          "mem":  { "measurement": ["mem_used_percent"], "metrics_collection_interval": 60 },
-          "disk": { "measurement": ["disk_used_percent"], "resources": ["/"], "metrics_collection_interval": 60 },
-          "cpu":  { "measurement": ["cpu_usage_active"], "metrics_collection_interval": 60, "totalcpu": true }
-        },
-        "append_dimensions": { "InstanceId": "$${aws:InstanceId}", "AutoScalingGroupName": "$${aws:AutoScalingGroupName}" }
+    # Create the required directory
+    mkdir -p /opt/aws/amazon-cloudwatch-agent/etc
+
+    # Write the CloudWatch Agent config (JSON)
+    cat > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json <<'CWJSON'
+{
+  "metrics": {
+    "namespace": "${var.project_name}/EC2",
+    "metrics_collected": {
+      "cpu": {
+        "measurement": ["cpu_usage_active"],
+        "metrics_collection_interval": 60,
+        "totalcpu": true
+      },
+      "mem": {
+        "measurement": ["mem_used_percent"],
+        "metrics_collection_interval": 60
+      },
+      "disk": {
+        "measurement": ["disk_used_percent"],
+        "metrics_collection_interval": 60,
+        "resources": ["/"]
       }
+    },
+    "append_dimensions": {
+      "InstanceId": "$${aws:InstanceId}",
+      "AutoScalingGroupName": "$${aws:AutoScalingGroupName}"
     }
-    CWCONFIG
+  }
+}
+CWJSON
+
+    # Start the CloudWatch Agent
     /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
       -a fetch-config -m ec2 \
       -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json -s
