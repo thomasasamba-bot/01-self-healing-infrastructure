@@ -107,7 +107,7 @@ Lambda invoked — score_anomaly() → 0.0–1.0 severity score
 │ │ ├── architecture.png        # High-level architecture diagram
 │ │ └── remediation-flow.png    # Step-by-step remediation sequence
 │ ├── RUNBOOK.md                # Operational runbook — alert response + manual override
-│ └── POSTMORTEM.md     # Blameless post-mortem template + completed example
+│ └── POSTMORTEM.md             # Blameless post-mortem template + completed example
 └── .github/
     └── workflows/
         └── ci.yml               # GitHub Actions: lint + test + Terraform validate + cfn-lint
@@ -169,20 +169,22 @@ aws cloudformation create-stack \
 
 ```bash
 # Get a live instance ID from your ASG
+
 INSTANCE_ID=$(aws autoscaling describe-auto-scaling-instances \
   --query 'AutoScalingInstances[0].InstanceId' --output text)
 
 # Simulate CPU spike — watch self-healing fire
-python chaos/chaos_test.py --instance-id $INSTANCE_ID --test cpu
+pip3 install boto3
+python3 chaos/chaos_test.py --instance-id $INSTANCE_ID --test cpu
 
 # Kill a service — watch Lambda restart it
-python chaos/chaos_test.py --instance-id $INSTANCE_ID --test service-kill
+python3 chaos/chaos_test.py --instance-id $INSTANCE_ID --test service-kill
 
 # Mark instance unhealthy — watch ASG replace it
-python chaos/chaos_test.py --asg-name self-healing-infra-asg --test mark-unhealthy
+python3 chaos/chaos_test.py --asg-name self-healing-infra-asg --test mark-unhealthy
 
 # Watch all alarms in real-time
-python chaos/chaos_test.py --project self-healing-infra --test watch
+python3 chaos/chaos_test.py --project self-healing-infra --test watch
 ```
 
 ---
@@ -256,10 +258,10 @@ aws cloudformation delete-stack --stack-name self-healing-infra
 
 ## Related Projects
 
-- [02-observability-ml-alerting](../02-observability-ml-alerting) — Prometheus/Grafana/ELK observability platform
-- [03-secure-aws-infrastructure](../03-secure-aws-infrastructure) — IaC with KMS, IAM hardening, VPC security
-- [04-kubernetes-orchestration](../04-kubernetes-orchestration) — EKS with zero-downtime deployments
-- [05-devsecops-pipeline](../05-devsecops-pipeline) — CI/CD with SonarQube and Trivy
+- [02-observability-ml-alerting](https://github.com/thomasasamba-bot/02-observability-ml-alerting)) — MLOps Observability Platform
+- [03-secure-aws-infrastructure](https://github.com/thomasasamba-bot/03-secure-aws-infrastructure) — IaC with KMS, IAM hardening, VPC security
+- [04-kubernetes-orchestration](https://github.com/thomasasamba-bot/04-kubernetes-orchestration) — EKS with zero-downtime deployments
+- [05-devsecops-pipeline](https://github.com/thomasasamba-bot/05-devsecops-pipeline) — CI/CD with SonarQube and Trivy
 
 ---
 

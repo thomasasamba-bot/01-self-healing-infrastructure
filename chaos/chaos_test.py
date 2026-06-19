@@ -3,12 +3,12 @@
 chaos_test.py — Validate self-healing behaviour by simulating real failures
 ============================================================================
 Usage:
-  python chaos/chaos_test.py --instance-id i-xxxx --test cpu
-  python chaos/chaos_test.py --instance-id i-xxxx --test memory
-  python chaos/chaos_test.py --instance-id i-xxxx --test service-kill
-  python chaos/chaos_test.py --instance-id i-xxxx --test disk
-  python chaos/chaos_test.py --asg-name self-healing-infra-asg --test mark-unhealthy
-  python chaos/chaos_test.py --project self-healing-infra --test watch
+  python3 chaos/chaos_test.py --instance-id i-xxxx --test cpu
+  python3 chaos/chaos_test.py --instance-id i-xxxx --test memory
+  python3 chaos/chaos_test.py --instance-id i-xxxx --test service-kill
+  python3 chaos/chaos_test.py --instance-id i-xxxx --test disk
+  python3 chaos/chaos_test.py --asg-name self-healing-infra-asg --test mark-unhealthy
+  python3 chaos/chaos_test.py --project self-healing-infra --test watch
 
 Each test triggers the self-healing pipeline and watches the response.
 """
@@ -158,7 +158,7 @@ def main():
 
     if success:
         print("\nChaos test launched. Watch the response:")
-        print(f"  python chaos/chaos_test.py --project {args.project} --test watch")
+        print(f"  python3 chaos/chaos_test.py --project {args.project} --test watch")
     else:
         print("\nChaos test failed to launch -- check SSM connectivity")
         sys.exit(1)
